@@ -34,6 +34,27 @@ Set `VITE_API_ORIGIN` to point the dev proxy elsewhere, and `VITE_COGNITO_USER_P
 
 ## Deploy
 
-Static SPA — build with `bun run build` and host `dist/` (S3 + CloudFront, same pattern
-as the staff app). SPA fallback must rewrite all paths to `index.html` so `/r/:token`
-share links resolve. Set the Cognito env vars at build time.
+Static SPA — build with `bun run build` and host `dist/` on the platform's
+`SkidsParentPortalStack` (S3 + CloudFront, ap-south-1, same WAF as the staff app).
+The distribution proxies `/api/*` to the platform API Gateway same-origin, so no
+CORS setup is needed.
+
+**Domain constraint:** the parent portal must live on a host the `report_ready`
+WhatsApp allowlist accepts — `https://(app.|leap.)(skids.clinic|skidshealth.com)`.
+Use the `parentDomainName` CDK context (e.g. `app.skids.clinic`) when synthesizing;
+`PARENT_LINK_BASE` on the API must be set to the same origin or report links stay off.
+
+Deploy (owner-run, from the platform repo — agents never deploy):
+
+```bash
+cd ../skids-parent-portal && bun run build
+cd ../skids-aws-platform
+AWS_PROFILE=skids-staging SKIDS_STAGING_ACCOUNT=<account> \
+  PARENT_WEB_BUCKET_NAME=<ParentPortalBucketName output> \
+  PARENT_DISTRIBUTION_ID=<ParentPortalDistributionId output> \
+  bun run deploy:parent-web          # defaults to ../skids-parent-portal/dist
+```
+
+Set `VITE_API_ORIGIN` empty for same-origin `/api` calls, and
+`VITE_COGNITO_USER_POOL_ID` / `VITE_COGNITO_CLIENT_ID` (ap-south-1 pool only) at
+build time for real OTP sign-in.

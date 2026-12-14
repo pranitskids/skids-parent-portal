@@ -312,3 +312,286 @@ export interface DrSkidsChatResponse {
   readonly companionEnabled: false;
   readonly quota: { readonly used: number; readonly limit: number };
 }
+
+// ---- Infirmary visits, prescriptions, data requests (PAR-8 parity ports) -----------------------
+
+export interface ParentInfirmaryVisit {
+  readonly id: string;
+  readonly school: string | null;
+  readonly at: string;
+  readonly situation: string | null;
+  readonly problemFaced: string | null;
+  readonly diagnosis: string | null;
+  readonly vitals: {
+    readonly temperatureC: number | null;
+    readonly heartRateBpm: number | null;
+    readonly bloodPressure: string | null;
+    readonly spo2Percent: number | null;
+    readonly heightCm: number | null;
+    readonly weightKg: number | null;
+  };
+  readonly recordedBy: string | null;
+  readonly notes: string | null;
+}
+
+export type DataRequestKind = 'copy' | 'erasure';
+export type DataRequestStatus = 'requested' | 'done' | 'declined';
+
+export interface FamilyDataRequest {
+  readonly id: string;
+  readonly organizationId: string;
+  readonly organizationName: string;
+  readonly kind: DataRequestKind;
+  readonly status: DataRequestStatus;
+  readonly note: string | null;
+  readonly createdAt: string;
+  readonly decidedAt: string | null;
+}
+
+// ---- Parent content & meal plans ---------------------------------------------------------------
+
+export interface ParentContentResponse {
+  readonly foodGuide: string | null;
+  readonly visaTerms: { readonly consent: string | null; readonly refund: string | null };
+}
+
+export interface MealPlanIngredient {
+  readonly name: string;
+  readonly group: 'carb' | 'protein' | 'fat' | 'fibre' | 'micro';
+  readonly note?: string;
+}
+
+export interface MealPlanItem {
+  readonly name: string;
+  readonly portionSuggestion: string;
+  readonly alternatives: readonly string[];
+  readonly ingredients: readonly MealPlanIngredient[];
+}
+
+export interface MealPlan {
+  readonly planName: string;
+  readonly description: string;
+  readonly preview?: boolean;
+  readonly dailyMeals?: Record<'breakfast' | 'lunch' | 'dinner' | 'snacks', readonly MealPlanItem[]>;
+  readonly weeklyVarietyNotes?: string;
+  readonly benefits?: string;
+  readonly nuances?: string;
+  readonly dayEstimate?: {
+    readonly kcal: number | null;
+    readonly proteinG: number | null;
+    readonly carbsG: number | null;
+    readonly fatG: number | null;
+    readonly fibreG: number | null;
+    readonly keyMicronutrients: readonly string[];
+  };
+}
+
+export interface MealPlansResponse {
+  readonly status: 'ok' | 'off' | 'not_approved' | 'licence_pending' | 'no_report' | 'held' | 'none_for_age';
+  readonly diet?: 'veg' | 'egg' | 'nonveg' | 'jain';
+  readonly plans: readonly MealPlan[];
+  readonly rules: readonly string[];
+  readonly libraryVersion?: string;
+}
+
+// ---- Growth tracks ------------------------------------------------------------------------------
+
+export interface GrowthTrackTopic {
+  readonly id: string;
+  readonly title?: string;
+  readonly body: string;
+}
+
+export interface GrowthTrackRedFlag {
+  readonly id: string;
+  readonly label: string;
+}
+
+export interface GrowthTrack {
+  readonly slug: string;
+  readonly title: string;
+  readonly domain: string;
+  readonly version: string;
+  readonly ageMinMonths: number | null;
+  readonly ageMaxMonths: number | null;
+  readonly body: { readonly topics?: readonly GrowthTrackTopic[]; readonly redFlags?: readonly GrowthTrackRedFlag[] } | Record<string, unknown>;
+  readonly topicsSeen: readonly string[];
+  readonly redFlagsRaised: ReadonlyArray<{ readonly id: string; readonly label: string; readonly raisedOn: string }>;
+}
+
+export interface GrowthTracksResponse {
+  readonly ageMonths: number;
+  readonly tracks: readonly GrowthTrack[];
+}
+
+// ---- Interventions (doctor-prescribed home plans) ------------------------------------------------
+
+export interface InterventionTask {
+  readonly id: string;
+  readonly planId: string;
+  readonly taskDate: string;
+  readonly taskKey: string;
+  readonly title: string;
+  readonly instructions: string;
+  readonly status: 'pending' | 'done' | 'skipped';
+  readonly parentNote: string | null;
+  readonly redFlagReported: boolean;
+  readonly loggedAt: string | null;
+}
+
+export interface InterventionPlan {
+  readonly id: string;
+  readonly clinicId: string;
+  readonly childId: string;
+  readonly protocolSlug: string;
+  readonly protocolTitle: string;
+  readonly protocolVersion: string;
+  readonly protocolUpdated: boolean;
+  readonly doctorRegNo: string;
+  readonly startDate: string;
+  readonly endDate: string;
+  readonly parameters: Record<string, unknown>;
+  readonly status: string;
+  readonly createdAt: string;
+  readonly streak: { readonly current: number; readonly best: number } | Record<string, unknown>;
+  readonly tasks: readonly InterventionTask[];
+}
+
+export interface InterventionsResponse {
+  readonly plans: readonly InterventionPlan[];
+}
+
+export interface LogInterventionTaskInput {
+  readonly status: 'done' | 'skipped';
+  readonly parentNote?: string;
+  readonly redFlagReported?: boolean;
+}
+
+// ---- Saath service orders -------------------------------------------------------------------------
+
+export interface ParentServiceOrder {
+  readonly id: string;
+  readonly clinicId: string;
+  readonly serviceId: string;
+  readonly serviceCode: string;
+  readonly serviceName: string;
+  readonly serviceCategory: string;
+  readonly deliveryMode: string;
+  readonly listPricePaise: number;
+  readonly discountBps: number;
+  readonly amountPaise: number;
+  readonly gstRateBps: number;
+  readonly currency: string;
+  readonly paymentChannel: string;
+  readonly razorpayOrderId: string | null;
+  readonly status: string;
+  readonly deliveryNote: string | null;
+  readonly invoiceNumber: string | null;
+  readonly createdAt: string;
+}
+
+export interface ServiceOrdersResponse {
+  readonly childId: string;
+  readonly orders: readonly ParentServiceOrder[];
+}
+
+export interface VerifyServiceOrderResponse {
+  readonly status: string;
+  readonly paid?: boolean;
+}
+
+// ---- Membership tiers ------------------------------------------------------------------------------
+
+export interface MembershipTier {
+  readonly code: string;
+  readonly name: string;
+  readonly drSkidsDailyQuota: number;
+  readonly includesLifeRecord: boolean;
+  readonly includesGrowthTracks: boolean;
+  readonly discountBps: number;
+  readonly active: boolean;
+  readonly updatedBy: string | null;
+  readonly updatedAt: string;
+}
+
+// ---- Health records (W2 uploads) ---------------------------------------------------------------------
+
+export type HealthRecordType = 'lab_report' | 'discharge_summary' | 'prescription' | 'imaging' | 'vaccination_card' | 'other';
+
+export interface HealthRecord {
+  readonly id: string;
+  readonly record_type: HealthRecordType;
+  readonly title: string;
+  readonly record_date: string;
+  readonly provider_name: string | null;
+  readonly key_values_json: Record<string, string>;
+  readonly content_type: string;
+  readonly size_bytes: number;
+  readonly confirmed_at: string | null;
+  readonly label: string;
+}
+
+export interface HealthRecordUploadInput {
+  readonly recordType: HealthRecordType;
+  readonly title: string;
+  readonly recordDate: string;
+  readonly providerName?: string;
+  readonly keyValues?: Record<string, string>;
+  readonly contentType: 'application/pdf' | 'image/jpeg' | 'image/png';
+  readonly sizeBytes: number;
+  readonly sha256: string;
+}
+
+export interface HealthRecordUploadResponse {
+  readonly docId: string;
+  readonly uploadUrl: string;
+  readonly expiresInSeconds: number;
+  /** M13: S3 rejects the PUT unless both headers are sent exactly as signed. */
+  readonly headers: { readonly 'content-type': string; readonly 'x-amz-checksum-sha256': string };
+}
+
+// ---- Handover links -----------------------------------------------------------------------------------
+
+export interface HandoverShare {
+  readonly id: string;
+  readonly recipient_policy: string;
+  readonly expires_at: string;
+  readonly revoked_at: string | null;
+  readonly view_count: number;
+  readonly created_at: string;
+}
+
+export interface CreateHandoverResponse {
+  readonly shareId: string;
+  readonly token: string;
+  readonly expiresAt: string;
+  readonly recipientPolicy: string;
+}
+
+// ---- Vaccine schedule & nudges -------------------------------------------------------------------------
+
+export interface ScheduledDose {
+  readonly code: string;
+  readonly dose: number;
+  readonly label: string;
+  readonly dueOn: string;
+  readonly status: 'done' | 'upcoming' | 'due' | 'overdue';
+  readonly givenOn: string | null;
+}
+
+export interface VaccineScheduleResponse {
+  readonly schedule: ReadonlyArray<{ readonly slug: string; readonly version: string }>;
+  readonly doses: readonly ScheduledDose[];
+}
+
+export interface Nudge {
+  readonly slug: string;
+  readonly title: string;
+  readonly message: string;
+  readonly rule: string;
+}
+
+export interface NudgesResponse {
+  readonly nudges: readonly Nudge[];
+}
+

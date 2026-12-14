@@ -15,22 +15,41 @@ import type {
   CreateGoldVisaOrderResponse,
   CreateGrowthInput,
   CreateGrowthResponse,
+  CreateHandoverResponse,
+  DataRequestKind,
   DrSkidsChatRequest,
   DrSkidsChatResponse,
+  FamilyDataRequest,
   FamilyPrescriptionItem,
   FamilyReportProjection,
   GoldVisaStatusResponse,
   GrowthRow,
+  GrowthTracksResponse,
+  HealthRecord,
+  HealthRecordUploadInput,
+  HealthRecordUploadResponse,
+  InterventionPlan,
+  InterventionsResponse,
   LifeRecordInputByKind,
   LifeRecordKind,
+  LogInterventionTaskInput,
+  MealPlansResponse,
+  MembershipTier,
+  NudgesResponse,
   ParentAppointment,
   ParentChildSummary,
   ParentConsultationClinic,
+  ParentContentResponse,
+  ParentInfirmaryVisit,
   ParentReportSummary,
   PdfLinkResponse,
+  ServiceOrdersResponse,
   TimelineItem,
+  VaccineScheduleResponse,
   VerifyGoldVisaRequest,
   VerifyGoldVisaResponse,
+  VerifyServiceOrderResponse,
+  HandoverShare,
 } from './types';
 
 export class SkidsApiError extends Error {
@@ -226,6 +245,82 @@ export function createSkidsApiClient(options: SkidsApiClientOptions = {}) {
         },
         askDrSkids(childId: string, input: DrSkidsChatRequest): Promise<DrSkidsChatResponse> {
           return request('parent', 'POST', `${prefix}/children/${encodeURIComponent(childId)}/dr-skids/chat`, input);
+        },
+        // ---- PAR-8 parity surface (ported APIs) ----
+        listInfirmaryVisits(childId: string): Promise<{ visits: readonly ParentInfirmaryVisit[] }> {
+          return request('parent', 'GET', `${prefix}/children/${encodeURIComponent(childId)}/infirmary-visits`);
+        },
+        listPrescriptions(childId: string): Promise<{ prescriptions: readonly FamilyPrescriptionItem[] }> {
+          return request('parent', 'GET', `${prefix}/children/${encodeURIComponent(childId)}/prescriptions`);
+        },
+        getPrescriptionPdf(childId: string, rxId: string): Promise<PdfLinkResponse> {
+          return request('parent', 'GET', `${prefix}/children/${encodeURIComponent(childId)}/prescriptions/${encodeURIComponent(rxId)}/pdf`);
+        },
+        listDataRequests(childId: string): Promise<{ requests: readonly FamilyDataRequest[] }> {
+          return request('parent', 'GET', `${prefix}/children/${encodeURIComponent(childId)}/data-requests`);
+        },
+        createDataRequest(childId: string, input: { kind: DataRequestKind; note?: string }): Promise<{ requests: ReadonlyArray<FamilyDataRequest> }> {
+          return request('parent', 'POST', `${prefix}/children/${encodeURIComponent(childId)}/data-requests`, input);
+        },
+        getContent(childId: string): Promise<ParentContentResponse> {
+          return request('parent', 'GET', `${prefix}/children/${encodeURIComponent(childId)}/content`);
+        },
+        getMealPlans(childId: string, diet: 'veg' | 'egg' | 'nonveg' | 'jain' = 'veg'): Promise<MealPlansResponse> {
+          return request('parent', 'GET', `${prefix}/children/${encodeURIComponent(childId)}/meal-plans?diet=${diet}`);
+        },
+        getGrowthTracks(childId: string): Promise<GrowthTracksResponse> {
+          return request('parent', 'GET', `${prefix}/children/${encodeURIComponent(childId)}/growth-tracks`);
+        },
+        markGrowthTopicSeen(childId: string, slug: string, topicId: string): Promise<{ ok: true }> {
+          return request('parent', 'POST', `${prefix}/children/${encodeURIComponent(childId)}/growth-tracks/${encodeURIComponent(slug)}/topics/${encodeURIComponent(topicId)}/seen`, {});
+        },
+        raiseGrowthRedFlag(childId: string, slug: string, flagId: string): Promise<{ ok: true }> {
+          return request('parent', 'POST', `${prefix}/children/${encodeURIComponent(childId)}/growth-tracks/${encodeURIComponent(slug)}/red-flags/${encodeURIComponent(flagId)}`, {});
+        },
+        getInterventions(childId: string): Promise<InterventionsResponse> {
+          return request('parent', 'GET', `${prefix}/children/${encodeURIComponent(childId)}/interventions`);
+        },
+        logInterventionTask(childId: string, planId: string, taskId: string, input: LogInterventionTaskInput): Promise<InterventionPlan> {
+          return request('parent', 'POST', `${prefix}/children/${encodeURIComponent(childId)}/interventions/${encodeURIComponent(planId)}/tasks/${encodeURIComponent(taskId)}`, input);
+        },
+        listServiceOrders(childId: string): Promise<ServiceOrdersResponse> {
+          return request('parent', 'GET', `${prefix}/children/${encodeURIComponent(childId)}/service-orders`);
+        },
+        verifyServiceOrderPayment(orderId: string, input: { razorpayOrderId: string; razorpayPaymentId: string; razorpaySignature: string }): Promise<VerifyServiceOrderResponse> {
+          return request('parent', 'POST', `${prefix}/service-orders/${encodeURIComponent(orderId)}/verify`, input);
+        },
+        listMembershipTiers(): Promise<{ tiers: readonly MembershipTier[] }> {
+          return request('parent', 'GET', `${prefix}/membership-tiers`);
+        },
+        listHealthRecords(childId: string): Promise<{ items: readonly HealthRecord[] }> {
+          return request('parent', 'GET', `${prefix}/children/${encodeURIComponent(childId)}/health-records`);
+        },
+        createHealthRecordUploadUrl(childId: string, input: HealthRecordUploadInput): Promise<HealthRecordUploadResponse> {
+          return request('parent', 'POST', `${prefix}/children/${encodeURIComponent(childId)}/health-records/upload-url`, input);
+        },
+        confirmHealthRecord(childId: string, docId: string): Promise<{ docId: string; status: string; label: string }> {
+          return request('parent', 'POST', `${prefix}/children/${encodeURIComponent(childId)}/health-records/${encodeURIComponent(docId)}/confirm`);
+        },
+        getHealthRecordUrl(childId: string, docId: string): Promise<PdfLinkResponse> {
+          return request('parent', 'GET', `${prefix}/children/${encodeURIComponent(childId)}/health-records/${encodeURIComponent(docId)}/url`);
+        },
+        deleteHealthRecord(childId: string, docId: string): Promise<void> {
+          return request('parent', 'DELETE', `${prefix}/children/${encodeURIComponent(childId)}/health-records/${encodeURIComponent(docId)}`);
+        },
+        listHandoverShares(childId: string): Promise<{ items: readonly HandoverShare[] }> {
+          return request('parent', 'GET', `${prefix}/children/${encodeURIComponent(childId)}/handover`);
+        },
+        createHandoverShare(childId: string): Promise<CreateHandoverResponse> {
+          return request('parent', 'POST', `${prefix}/children/${encodeURIComponent(childId)}/handover`, {});
+        },
+        revokeHandoverShare(childId: string, shareId: string): Promise<void> {
+          return request('parent', 'DELETE', `${prefix}/children/${encodeURIComponent(childId)}/handover/${encodeURIComponent(shareId)}`);
+        },
+        getVaccineSchedule(childId: string): Promise<VaccineScheduleResponse> {
+          return request('parent', 'GET', `${prefix}/children/${encodeURIComponent(childId)}/vaccine-schedule`);
+        },
+        getNudges(childId: string): Promise<NudgesResponse> {
+          return request('parent', 'GET', `${prefix}/children/${encodeURIComponent(childId)}/nudges`);
         },
       };
     },

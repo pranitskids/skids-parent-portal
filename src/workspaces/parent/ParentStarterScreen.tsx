@@ -34,8 +34,13 @@ import {
 } from '../../components/razorpay-checkout';
 import { devSimulatedRazorpay } from '../../components/dev-razorpay';
 import { formatApiError, openFreshSignedUrl } from '../../components/screen-utils';
+import { CareSection } from './CareSection';
+import { GrowthSection } from './GrowthSection';
+import { RecordsSection } from './RecordsSection';
+import { ReportExtras } from './ReportExtras';
+import { YourDataSection } from './YourDataSection';
 
-type ParentSubTab = 'reports' | 'appointments' | 'liferecord' | 'goldvisa' | 'drskids';
+type ParentSubTab = 'reports' | 'appointments' | 'liferecord' | 'care' | 'growth' | 'records' | 'goldvisa' | 'yourdata' | 'drskids';
 
 export function ParentStarterScreen() {
   const { api, persona } = useSkidsAuth();
@@ -412,6 +417,34 @@ export function ParentStarterScreen() {
         >
           5. Ask Dr. SKIDS (Protocol-Grounded Q&amp;A)
         </button>
+        <button
+          type="button"
+          className={`subnav-btn ${subTab === 'care' ? 'subnav-btn-active' : ''}`}
+          onClick={() => setSubTab('care')}
+        >
+          6. Care plans &amp; services
+        </button>
+        <button
+          type="button"
+          className={`subnav-btn ${subTab === 'growth' ? 'subnav-btn-active' : ''}`}
+          onClick={() => setSubTab('growth')}
+        >
+          7. Growth tracks &amp; food
+        </button>
+        <button
+          type="button"
+          className={`subnav-btn ${subTab === 'records' ? 'subnav-btn-active' : ''}`}
+          onClick={() => setSubTab('records')}
+        >
+          8. Records &amp; vaccines
+        </button>
+        <button
+          type="button"
+          className={`subnav-btn ${subTab === 'yourdata' ? 'subnav-btn-active' : ''}`}
+          onClick={() => setSubTab('yourdata')}
+        >
+          9. Your data
+        </button>
       </div>
 
       {error ? <div className="error-banner">{error}</div> : null}
@@ -518,6 +551,8 @@ export function ParentStarterScreen() {
               <p className="muted">Select a report on the left to inspect its clinical lanes and findings.</p>
             )}
           </div>
+
+          {selectedChildId ? <ReportExtras childId={selectedChildId} onError={setError} /> : null}
         </div>
       ) : null}
 
@@ -806,6 +841,22 @@ export function ParentStarterScreen() {
             </div>
           </div>
         )
+      ) : null}
+
+      {subTab === 'care' && selectedChildId ? (
+        <CareSection childId={selectedChildId} onError={setError} />
+      ) : null}
+
+      {subTab === 'growth' && selectedChildId ? (
+        <GrowthSection childId={selectedChildId} onError={setError} />
+      ) : null}
+
+      {subTab === 'records' && selectedChildId ? (
+        <RecordsSection childId={selectedChildId} onError={setError} />
+      ) : null}
+
+      {subTab === 'yourdata' && selectedChildId ? (
+        <YourDataSection childId={selectedChildId} onError={setError} />
       ) : null}
 
       {subTab === 'goldvisa' ? (

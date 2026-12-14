@@ -38,6 +38,8 @@ import { CareSection } from './CareSection';
 import { GrowthSection } from './GrowthSection';
 import { RecordsSection } from './RecordsSection';
 import { ReportExtras } from './ReportExtras';
+import { LeapReportView } from './report/ParentReportView';
+import { toBundle } from './report/fromPlatform';
 import { YourDataSection } from './YourDataSection';
 
 type ParentSubTab = 'reports' | 'appointments' | 'liferecord' | 'care' | 'growth' | 'records' | 'goldvisa' | 'yourdata' | 'drskids';
@@ -349,6 +351,8 @@ export function ParentStarterScreen() {
     }
   };
 
+  const activeChild = children.find((c) => c.childId === selectedChildId) ?? null;
+
   return (
     <section className="parent-surface" aria-label="Parent Home and Life Record">
       <div className="form-row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
@@ -511,46 +515,19 @@ export function ParentStarterScreen() {
             )}
           </div>
 
-          <div className="card">
-            <h3>
-              <span>Report Clinical Lanes &amp; Doctor-Approved Findings</span>
-              {selectedReport ? <span className="badge badge-ok">{selectedReport.child.skidsRegNo}</span> : null}
-            </h3>
-            {selectedReport ? (
-              <>
-                <ul className="data-list">
-                  {selectedReport.lanes.map((l) => (
-                    <li key={l.lane}>
-                      <div>
-                        <strong>{l.lane}</strong>
-                        {l.signed && l.doctorNotes ? <div className="muted">Note: {l.doctorNotes}</div> : null}
-                      </div>
-                      <span className={`badge ${l.signed ? 'badge-ok' : 'badge-warn'}`}>
-                        {l.signed ? `Signed (${l.decision}) by ${l.signedBy.name}` : l.status}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-                {selectedReport.approvedFindings.length > 0 ? (
-                  <div style={{ marginTop: '0.75rem' }}>
-                    <h4 style={{ margin: '0 0 0.35rem 0', fontSize: '0.85rem' }}>Doctor-Approved Findings</h4>
-                    <ul className="data-list">
-                      {selectedReport.approvedFindings.map((f, idx) => (
-                        <li key={idx}>
-                          <span>
-                            <strong>{f.label}</strong> ({f.organ})
-                          </span>
-                          <span className="badge badge-warn">{f.severity}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                ) : null}
-              </>
-            ) : (
-              <p className="muted">Select a report on the left to inspect its clinical lanes and findings.</p>
-            )}
-          </div>
+          {selectedReport && activeChild ? (
+            <LeapReportView
+              bundle={toBundle(activeChild, selectedReport, visaStatus)}
+              onNavigate={(t) => setSubTab(t)}
+            />
+          ) : (
+            <div className="card">
+              <h3>
+                <span>Health Report</span>
+              </h3>
+              <p className="muted">Select a report on the left to view the full doctor-signed health report.</p>
+            </div>
+          )}
 
           {selectedChildId ? <ReportExtras childId={selectedChildId} onError={setError} /> : null}
         </div>

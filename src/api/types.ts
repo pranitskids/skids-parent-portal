@@ -48,6 +48,7 @@ export type ReportLaneProjection =
       readonly decision: LaneDecision;
       readonly doctorNotes: string | null;
       readonly referredSpecialty: string | null;
+      readonly recaptureModules: readonly string[];
       readonly signedAt: string;
       readonly signedBy: { readonly name: string; readonly registrationNumber: string | null };
     };
@@ -66,6 +67,22 @@ export interface SymbolicVisualProjection {
   readonly kind: 'symbolic';
 }
 
+export interface OrganGlanceEntry {
+  readonly lane: string;
+  readonly organ: string;
+  readonly label: string;
+  readonly status: 'all_good' | 'needs_attention' | 'recheck';
+}
+
+export interface ReportScreeningMeta {
+  readonly reference: string;
+  readonly screenedAt: string | null;
+  readonly school: string | null;
+  readonly classGrade: string | null;
+  readonly section: string | null;
+  readonly packageName: string | null;
+}
+
 export interface FamilyReportProjection {
   readonly reportId: string;
   readonly releasedAt: string;
@@ -75,13 +92,17 @@ export interface FamilyReportProjection {
     readonly dob: string;
     readonly gender: Gender;
   };
+  readonly screening: ReportScreeningMeta;
   readonly lanes: readonly ReportLaneProjection[];
+  readonly atAGlance: readonly OrganGlanceEntry[];
   readonly approvedFindings: readonly ApprovedFindingProjection[];
   readonly symbolicVisuals: readonly SymbolicVisualProjection[];
   readonly externalDocuments: readonly { readonly id: string; readonly title: string; readonly sizeBytes: number; readonly sharedAt: string }[];
   readonly educationalContent:
     | { readonly status: 'signed_off'; readonly reviewer: string | null; readonly signedOn: string | null }
     | { readonly status: 'pending_clinical_sign_off'; readonly notice: string };
+  /** NHM 4D summary — present only when the org contract enables it AND the 4D lists are doctor-signed-off. */
+  readonly nhm4d?: import('../workspaces/parent/report/fourd').FourDReport | null;
 }
 
 export interface FamilyPrescriptionItem {

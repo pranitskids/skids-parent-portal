@@ -81,3 +81,26 @@ export async function answerParentOtp(cfg: CognitoConfig, phoneE164: string, cod
     }),
   );
 }
+
+/**
+ * Student QR sign-in (docs/specs/PARENT-QR-SIGNIN.md): the one-time link token the platform issued after WhatsApp
+ * proved the number is the answer to Cognito's challenge (method whatsapp_link). Nothing is sent to the parent here.
+ */
+export async function signInParentWithLinkToken(cfg: CognitoConfig, phoneE164: string, token: string, fetchFn: typeof fetch = fetch): Promise<string> {
+  const metadata = { authMethod: 'whatsapp_link' };
+  const first = stepFrom(
+    await cognitoCall(fetchFn, 'InitiateAuth', { AuthFlow: 'CUSTOM_AUTH', ClientId: cfg.clientId, AuthParameters: { USERNAME: phoneE164 }, ClientMetadata: metadata }),
+  );
+  if (first.kind === 'signed_in') return first.idToken;
+  const done = stepFrom(
+    await cognitoCall(fetchFn, 'RespondToAuthChallenge', {
+      ChallengeName: 'CUSTOM_CHALLENGE',
+      ClientId: cfg.clientId,
+      Session: first.session,
+      ChallengeResponses: { USERNAME: phoneE164, ANSWER: token },
+      ClientMetadata: metadata,
+    }),
+  );
+  if (done.kind !== 'signed_in') throw new Error('This sign-in has expired. Scan the QR code again.');
+  return done.idToken;
+}

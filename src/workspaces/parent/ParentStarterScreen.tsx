@@ -34,6 +34,7 @@ import {
 } from '../../components/razorpay-checkout';
 import { devSimulatedRazorpay } from '../../components/dev-razorpay';
 import { formatApiError, openFreshSignedUrl } from '../../components/screen-utils';
+import { AddChild } from './AddChild';
 import { CareSection } from './CareSection';
 import { GrowthSection } from './GrowthSection';
 import { RecordsSection } from './RecordsSection';
@@ -45,10 +46,12 @@ import { YourDataSection } from './YourDataSection';
 type ParentSubTab = 'reports' | 'appointments' | 'liferecord' | 'care' | 'growth' | 'records' | 'goldvisa' | 'yourdata' | 'drskids';
 
 export function ParentStarterScreen() {
-  const { api, persona } = useSkidsAuth();
+  const { api, persona, signedIn } = useSkidsAuth();
 
   const [subTab, setSubTab] = useState<ParentSubTab>('reports');
   const [children, setChildren] = useState<readonly ParentChildSummary[]>([]);
+  const [childrenLoaded, setChildrenLoaded] = useState(false);
+  const [addingChild, setAddingChild] = useState(false);
   const [selectedChildId, setSelectedChildId] = useState<string>(persona.childId);
   const [reports, setReports] = useState<readonly ParentReportSummary[]>([]);
   const [selectedReport, setSelectedReport] = useState<FamilyReportProjection | null>(null);
@@ -109,6 +112,7 @@ export function ParentStarterScreen() {
       const parent = api.parent();
       const res = await parent.listChildren();
       setChildren(res.children);
+      setChildrenLoaded(true);
       const cid = selectedChildId || res.children[0]?.childId || '';
       if (cid) {
         setSelectedChildId(cid);
@@ -156,10 +160,10 @@ export function ParentStarterScreen() {
   }, [api, selectedChildId, activeRecordKind, consultClinicId]);
 
   useEffect(() => {
-    if (persona.kind === 'parent') {
+    if (persona.kind === 'parent' && signedIn) {
       void loadParentHome();
     }
-  }, [persona.kind, loadParentHome]);
+  }, [persona.kind, signedIn, loadParentHome]);
 
   /** Safari-safe synchronous tab open for 15-minute presigned Report PDF link (T2.7). */
   const handleOpenReportPdf = async (reportId: string) => {
@@ -353,6 +357,23 @@ export function ParentStarterScreen() {
 
   const activeChild = children.find((c) => c.childId === selectedChildId) ?? null;
 
+  // "Add your child": shown when no child is linked to this number yet, or when the parent asks to add another.
+  if ((childrenLoaded && children.length === 0) || addingChild) {
+    return (
+      <section className="parent-surface" aria-label="Add your child">
+        <div className="card">
+          <AddChild
+            onLinked={() => {
+              setAddingChild(false);
+              void loadParentHome();
+            }}
+            onCancel={children.length > 0 ? () => setAddingChild(false) : undefined}
+          />
+        </div>
+      </section>
+    );
+  }
+
   return (
     <section className="parent-surface" aria-label="Parent Home and Life Record">
       <div className="form-row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
@@ -382,6 +403,9 @@ export function ParentStarterScreen() {
               {ch.fullName} ({ch.skidsRegNo}) · {ch.goldVisa.active ? 'Gold Visa Active' : 'Free Tier'}
             </button>
           ))}
+          <button type="button" className="subnav-btn" onClick={() => setAddingChild(true)}>
+            + Add child
+          </button>
         </div>
       ) : null}
 

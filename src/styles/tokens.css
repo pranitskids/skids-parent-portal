@@ -1239,3 +1239,22 @@ code {
 }
 @media (max-width: 650px) { .admin-form { grid-template-columns: 1fr; } }
 
+
+/* Add your child + QR scanner (ported from the platform parent app) */
+.add-child-form{width:min(100%,560px);margin:0 auto;display:grid;gap:10px;text-align:left}
+.add-child-form h3,.add-child-intro{margin:0}
+.add-child-qr-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:4px 0}
+.school-picker{position:relative;display:grid;gap:4px}
+.school-picker-button{text-align:left;min-height:44px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
+.school-picker-menu{position:absolute;z-index:8;top:100%;left:0;right:0;margin-top:4px;padding:8px;background:#fff;border:1px solid #e3e5ea;border-radius:10px;box-shadow:0 8px 24px rgba(31,35,48,.16)}
+.school-picker-options{display:grid;max-height:240px;overflow:auto;margin-top:6px}
+.school-picker-options button{border:0;background:transparent;color:inherit;padding:10px;text-align:left;font:inherit;border-radius:6px;cursor:pointer}
+.school-picker-options button:hover,.school-picker-options button[aria-selected=true]{background:#f2f4f7}
+.add-child-message{margin:0;overflow-wrap:anywhere}
+.add-child-message.error{color:#b3261e}
+.visually-hidden{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
+.qr-modal{position:fixed;inset:0;z-index:30;background:rgba(20,22,28,.62);display:grid;place-items:center;padding:16px}
+.qr-modal-card{position:relative;width:min(100%,560px);max-height:calc(100dvh - 32px);overflow:auto;background:#fff;border-radius:16px;padding:20px;display:grid;gap:10px;box-sizing:border-box}
+.qr-modal-card video{display:block;width:100%;max-height:60dvh;object-fit:cover;background:#111;border-radius:12px;aspect-ratio:4/3}
+.qr-modal-close{position:absolute;top:10px;right:10px;width:36px;height:36px;border:0;border-radius:50%;background:#f2f4f7;font-size:24px;line-height:1;cursor:pointer}
+@media (max-width:600px){.add-child-qr-actions{grid-template-columns:1fr}.qr-modal{padding:8px}.qr-modal-card{max-height:calc(100dvh - 16px);padding:16px}.qr-modal-card video{max-height:55dvh}}

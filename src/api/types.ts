@@ -103,6 +103,8 @@ export interface FamilyReportProjection {
     | { readonly status: 'pending_clinical_sign_off'; readonly notice: string };
   /** NHM 4D summary — present only when the org contract enables it AND the 4D lists are doctor-signed-off. */
   readonly nhm4d?: import('../workspaces/parent/report/fourd').FourDReport | null;
+  /** Regional SKIDS number from the school's state, e.g. "SKIDS J&K 080 6548 1542"; null when unknown. */
+  readonly helpline?: string | null;
 }
 
 export interface FamilyPrescriptionItem {

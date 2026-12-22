@@ -3,6 +3,9 @@
    and the detailed exam view with dental chart, audiogram and 4D summary. Data comes from the platform
    FamilyReportProjection via ./fromPlatform — only doctor-signed, released data is shown. */
 import React, { useState } from "react";
+
+/** "SKIDS J&K 080 6548 1542" -> "tel:+918065481542" (same rule as @skids/shared/helpline). */
+export const helplineTel = (helpline: string): string => `tel:+91${helpline.replace(/\D/g, "").replace(/^0/, "")}`;
 import type { FourDReport } from "./fourd";
 import { BodyFigure, Icon } from "./BodyFigure";
 import { DentalChart, type ToothMark } from "./DentalChart";
@@ -239,6 +242,7 @@ export function Report({ b, go, openIt, print = false }: { print?: boolean; b: B
       <span className="muted">Validated by <b style={{ color: "var(--ink)" }}>{(b.validatedBy ?? []).flatMap(l => l.doctors.map(docName)).join("; ") || b.team}</b> · {date(b.approvedAt)}</span>
       {(b.awaitingReview ?? []).length > 0 && <span className="muted">{(b.awaitingReview ?? []).map(l => l === "behavioural" ? "Behaviour & learning" : (l[0] ?? "").toUpperCase() + l.slice(1)).join(" and ")}: Awaiting review — added here once the doctor signs.</span>}
     </div>}
+    {b.helpline && <p className="muted" style={{ textAlign: "center" }}>Questions about this report? Call <a href={helplineTel(b.helpline)}>{b.helpline}</a></p>}
     {(!detailed || print) && (() => {
       const n = nextStep(b, go, openIt), attn = b.organs.filter((o) => o.detail);
       const L = b.nodes.filter((x) => x.side === "L"), R = b.nodes.filter((x) => x.side === "R");

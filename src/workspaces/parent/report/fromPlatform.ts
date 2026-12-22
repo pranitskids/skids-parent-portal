@@ -92,7 +92,7 @@ export function toBundle(
     approved: signed.length > 0,
     approvedAt,
     team: 'SKIDS doctors',
-    helpline: '',
+    helpline: report?.helpline ?? '',
     awaitingReview: (report?.lanes ?? []).filter((l) => !l.signed).map((l) => l.lane),
     validatedBy: signed.map((l) => ({ lane: l.lane, label: LANE_LABEL[l.lane] ?? l.lane, doctors: [{ name: l.signedBy.name, qualification: null }] })),
     nodes,
@@ -113,7 +113,7 @@ export function toBundle(
       ? {
           code: visa!.card!.code, type: 'GOLD', name: 'Gold Visa', tagline: '', colour: '#b8892f', status: 'active', valid: true,
           holder: child.fullName, school: report?.screening?.school ?? null, issuedAt: Date.parse(visa!.card!.issuedAt),
-          expiresAt: Date.parse(visa!.card!.expiresAt), partner: 'SKIDS', helpline: '', note: '', offers: [], invitations: 0,
+          expiresAt: Date.parse(visa!.card!.expiresAt), partner: 'SKIDS', helpline: report?.helpline ?? '', note: '', offers: [], invitations: 0,
           regLabel: child.skidsRegNo,
           tiers: [{ type: 'GOLD', name: 'Gold Visa', tagline: '', colour: '#b8892f', unlocks: { lifeRecord: true, wellnessPlan: false }, offers: [] }],
         }

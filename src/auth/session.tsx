@@ -157,6 +157,15 @@ export function AuthProvider({ children }: { readonly children: React.ReactNode 
   const signInParentOtp = useCallback(
     async (params: { readonly phoneE164: string; readonly otpCode?: string; readonly session?: string }) => {
       const c = requireCfg();
+      // Any number can sign in: first make sure it has a login (sends nothing, same reply for every number). Never
+      // blocks: if it fails, the OTP step below still runs and simply sends nothing, as before.
+      if (!(params.otpCode && params.session)) {
+        await fetch('/api/public/parent-signin', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ phone: params.phoneE164 }),
+        }).catch(() => undefined);
+      }
       const step =
         params.otpCode && params.session
           ? await answerParentOtp(c, params.phoneE164, params.otpCode, params.session)

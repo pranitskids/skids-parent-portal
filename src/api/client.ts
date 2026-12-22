@@ -177,6 +177,16 @@ export function createSkidsApiClient(options: SkidsApiClientOptions = {}) {
         listChildren(): Promise<{ children: readonly ParentChildSummary[] }> {
           return request('parent', 'GET', `${prefix}/children`);
         },
+        listAddChildSchools(): Promise<{ schools: readonly { id: string; name: string; city: string | null }[] }> {
+          return request('parent', 'GET', `${prefix}/add-child/schools`);
+        },
+        /** Link a child by school + admission number + DOB; wrong details count against the signed-in number. */
+        addChild(body: { schoolId: string; admissionNo: string; dob: string }): Promise<{ status: 'linked' | 'queued' | 'blocked' }> {
+          return request('parent', 'POST', `${prefix}/add-child`, body);
+        },
+        addChildByQr(body: { code: string; dob: string } | { legacyStudentId: string; legacyScreeningId: string; dob: string }): Promise<{ status: 'linked' | 'queued' | 'blocked' }> {
+          return request('parent', 'POST', `${prefix}/add-child/qr`, body);
+        },
         listReports(childId: string): Promise<{ reports: readonly ParentReportSummary[] }> {
           return request('parent', 'GET', `${prefix}/children/${encodeURIComponent(childId)}/reports`);
         },

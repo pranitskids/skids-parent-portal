@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { AuthProvider, useSkidsAuth } from './auth/session';
 import { LoginScreen } from './auth/LoginScreen';
+import { QrSignInScreen } from './auth/QrSignInScreen';
 import { ParentStarterScreen } from './workspaces/parent/ParentStarterScreen';
 import { FamilyShareScreen } from './workspaces/parent/FamilyShareScreen';
 import { parsePathname, type RouteView } from './app/routing';
@@ -23,6 +24,10 @@ function AppShell() {
     window.history.pushState(null, '', path);
     setRoute(parsePathname(path));
   };
+
+  if (route.kind === 'qr') {
+    return <QrSignInScreen key={`${route.code}${route.finish}`} code={route.code} finish={route.finish} onSignedIn={(path) => navigate(path)} />;
+  }
 
   // Outside dev:local every screen needs a Cognito sign-in. Remember where the parent was going
   // (usually the WhatsApp report link /r/<token>) and come back to it afterwards.

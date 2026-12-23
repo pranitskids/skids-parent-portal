@@ -182,6 +182,20 @@ export interface GoldVisaStatusResponse {
   readonly goldVisaActive: boolean;
   readonly card: { readonly code: string; readonly issuedAt: string; readonly expiresAt: string } | null;
   readonly priceInrPaise: number;
+  /** Every active card (Green, Blue, Gold). Older APIs send only `card`, which is Gold. */
+  readonly visas?: readonly ParentVisaRecord[];
+}
+
+export type ParentVisaTier = 'green' | 'blue' | 'gold';
+
+export interface ParentVisaRecord {
+  readonly tier: ParentVisaTier;
+  readonly cardNumber: string;
+  readonly status: string;
+  readonly issuedAt: string;
+  readonly expiresAt: string | null;
+  readonly referralClinic?: string | null;
+  readonly hisPayorCode?: string | null;
 }
 
 export interface CreateGoldVisaOrderRequest {

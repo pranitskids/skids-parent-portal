@@ -40,7 +40,7 @@ import { GrowthSection } from './GrowthSection';
 import { RecordsSection } from './RecordsSection';
 import { ReportExtras } from './ReportExtras';
 import { LeapReportView } from './report/ParentReportView';
-import { toBundle } from './report/fromPlatform';
+import { activeVisaRecords, toBundle, VISA_TIER_LOOK } from './report/fromPlatform';
 import { YourDataSection } from './YourDataSection';
 
 type ParentSubTab = 'reports' | 'appointments' | 'liferecord' | 'care' | 'growth' | 'records' | 'goldvisa' | 'yourdata' | 'drskids';
@@ -872,6 +872,13 @@ export function ParentStarterScreen() {
               </span>
             ) : null}
           </h3>
+          {activeVisaRecords(visaStatus).filter((v) => v.tier !== 'gold').map((v) => (
+            <div key={v.cardNumber} className="info-banner" style={{ borderLeft: `4px solid ${VISA_TIER_LOOK[v.tier].colour}` }}>
+              <strong>{VISA_TIER_LOOK[v.tier].name} active:</strong> Card <code>{v.cardNumber}</code>
+              {v.expiresAt ? <> · Valid until {new Date(v.expiresAt).toLocaleDateString()}</> : null}
+              {v.referralClinic ? <> · Referral clinic: {v.referralClinic}</> : null}
+            </div>
+          ))}
           {visaStatus?.goldVisaActive && visaStatus.card ? (
             <div className="info-banner">
               <strong>Gold Visa Active:</strong> Card <code>{visaStatus.card.code}</code> · Valid until{' '}

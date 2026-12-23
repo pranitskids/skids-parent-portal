@@ -3,7 +3,7 @@
 // the matching section. No clinical text is written here: finding labels are the doctor-accepted ones, referrals are
 // what the doctor recorded, and organ "about"/"method" text is Leap's approved general copy (./organText).
 import { doctorNextSteps, organLabel } from './helpers';
-import type { FamilyReportProjection, GoldVisaStatusResponse, ParentChildSummary } from '../../../api/types';
+import type { FamilyReportProjection, GoldVisaStatusResponse, ParentChildSummary, ParentVisaRecord, ParentVisaTier } from '../../../api/types';
 import type { Bundle } from './ParentReportView';
 import { ORGAN_TEXT } from './organText';
 
@@ -34,6 +34,25 @@ export function ageYears(dob: string, now = Date.now()): number | null {
   let y = d.getFullYear() - bd.getFullYear();
   if (d.getMonth() < bd.getMonth() || (d.getMonth() === bd.getMonth() && d.getDate() < bd.getDate())) y -= 1;
   return y >= 0 ? y : null;
+}
+
+export const VISA_TIER_LOOK: Record<ParentVisaTier, { type: string; name: string; colour: string }> = {
+  gold: { type: 'GOLD', name: 'Gold Visa', colour: '#b8892f' },
+  blue: { type: 'BLUE', name: 'Blue Visa', colour: '#1f5fa8' },
+  green: { type: 'GREEN', name: 'Green Visa', colour: '#2f7d46' },
+};
+const TIER_ORDER: readonly ParentVisaTier[] = ['gold', 'blue', 'green'];
+
+/** Active, unexpired cards, Gold first. An older Gold-only response (no `visas`) becomes one Gold record. */
+export function activeVisaRecords(visa: GoldVisaStatusResponse | null, now = Date.now()): ParentVisaRecord[] {
+  if (!visa) return [];
+  const records: readonly ParentVisaRecord[] = visa.visas
+    ?? (visa.goldVisaActive && visa.card
+      ? [{ tier: 'gold', cardNumber: visa.card.code, status: 'active', issuedAt: visa.card.issuedAt, expiresAt: visa.card.expiresAt }]
+      : []);
+  return records
+    .filter((v) => v.status === 'active' && (!v.expiresAt || Date.parse(v.expiresAt) > now) && v.tier in VISA_TIER_LOOK)
+    .sort((a, b) => TIER_ORDER.indexOf(a.tier) - TIER_ORDER.indexOf(b.tier));
 }
 
 export function toBundle(
@@ -75,7 +94,9 @@ export function toBundle(
   const approvedAt = signed.length ? Math.max(...signed.map((l) => Date.parse(l.signedAt))) : null;
   const steps = report ? doctorNextSteps(report.lanes, firstName) : [];
   const notes = signed.filter((l) => l.doctorNotes).map((l) => `${LANE_LABEL[l.lane] ?? l.lane}: ${l.doctorNotes}`);
-  const gold = visa?.goldVisaActive && visa.card;
+  const cards = activeVisaRecords(visa);
+  const gold = cards.find((v) => v.tier === 'gold');
+  const primary = cards[0];
 
   return {
     child: {
@@ -106,16 +127,21 @@ export function toBundle(
     actions: [],
     followUp: steps.length ? { needed: true, when: '', reason: steps.join(' ') } : null,
     clinic: null,
-    access: { full: !!gold, until: gold ? Date.parse(visa!.card!.expiresAt) : null, days: 0 },
+    access: { full: !!gold, until: gold?.expiresAt ? Date.parse(gold.expiresAt) : null, days: 0 },
     nutrition: [],
     atlas: null,
-    visa: gold
+    visa: primary
       ? {
-          code: visa!.card!.code, type: 'GOLD', name: 'Gold Visa', tagline: '', colour: '#b8892f', status: 'active', valid: true,
-          holder: child.fullName, school: report?.screening?.school ?? null, issuedAt: Date.parse(visa!.card!.issuedAt),
-          expiresAt: Date.parse(visa!.card!.expiresAt), partner: 'SKIDS', helpline: report?.helpline ?? '', note: '', offers: [], invitations: 0,
+          code: primary.cardNumber, type: VISA_TIER_LOOK[primary.tier].type, name: VISA_TIER_LOOK[primary.tier].name, tagline: '',
+          colour: VISA_TIER_LOOK[primary.tier].colour, status: 'active', valid: true,
+          holder: child.fullName, school: report?.screening?.school ?? null, issuedAt: Date.parse(primary.issuedAt),
+          expiresAt: primary.expiresAt ? Date.parse(primary.expiresAt) : 0, partner: primary.referralClinic ?? 'SKIDS',
+          helpline: report?.helpline ?? '', note: '', offers: [], invitations: 0,
           regLabel: child.skidsRegNo,
-          tiers: [{ type: 'GOLD', name: 'Gold Visa', tagline: '', colour: '#b8892f', unlocks: { lifeRecord: true, wellnessPlan: false }, offers: [] }],
+          tiers: cards.map((v) => ({
+            type: VISA_TIER_LOOK[v.tier].type, name: VISA_TIER_LOOK[v.tier].name, tagline: '', colour: VISA_TIER_LOOK[v.tier].colour,
+            unlocks: { lifeRecord: v.tier === 'gold', wellnessPlan: false }, offers: [],
+          })),
         }
       : null,
     privacy: null,

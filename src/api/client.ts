@@ -9,6 +9,9 @@
  *   `x-test-parent-otp-sub` header in dev:local (`import.meta.env.DEV` only).
  */
 import type {
+  AtlasItemDetailResponse,
+  AtlasLibraryResponse,
+  AtlasSearchResponse,
   BlogArticle,
   BlogFeed,
   ApiErrorEnvelope,
@@ -184,6 +187,15 @@ export function createSkidsApiClient(options: SkidsApiClientOptions = {}) {
         },
         getBlogArticle(id: string): Promise<BlogArticle> {
           return request('parent', 'GET', `${prefix}/blogs/${encodeURIComponent(id)}`);
+        },
+        getAtlasLibrary(childId: string): Promise<AtlasLibraryResponse> {
+          return request('parent', 'GET', `${prefix}/children/${encodeURIComponent(childId)}/library`);
+        },
+        getAtlasItem(childId: string, itemId: string): Promise<AtlasItemDetailResponse> {
+          return request('parent', 'GET', `${prefix}/children/${encodeURIComponent(childId)}/atlas/${encodeURIComponent(itemId)}`);
+        },
+        searchAtlasLibrary(childId: string, q: string): Promise<AtlasSearchResponse> {
+          return request('parent', 'GET', `${prefix}/children/${encodeURIComponent(childId)}/search?q=${encodeURIComponent(q)}`);
         },
         listAddChildSchools(): Promise<{ schools: readonly { id: string; name: string; city: string | null }[] }> {
           return request('parent', 'GET', `${prefix}/add-child/schools`);

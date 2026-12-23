@@ -3,7 +3,7 @@
 // the matching section. No clinical text is written here: finding labels are the doctor-accepted ones, referrals are
 // what the doctor recorded, and organ "about"/"method" text is Leap's approved general copy (./organText).
 import { doctorNextSteps, organLabel } from './helpers';
-import type { FamilyReportProjection, GoldVisaStatusResponse, ParentChildSummary, ParentVisaRecord, ParentVisaTier } from '../../../api/types';
+import type { AtlasLibraryResponse, FamilyReportProjection, GoldVisaStatusResponse, ParentChildSummary, ParentVisaRecord, ParentVisaTier } from '../../../api/types';
 import type { Bundle } from './ParentReportView';
 import { ORGAN_TEXT } from './organText';
 
@@ -55,10 +55,35 @@ export function activeVisaRecords(visa: GoldVisaStatusResponse | null, now = Dat
     .sort((a, b) => TIER_ORDER.indexOf(a.tier) - TIER_ORDER.indexOf(b.tier));
 }
 
+// Screening organ/finding -> Atlas chapter id (mirrors SkidLeap server/src/atlas.ts chapterFor).
+const ORGAN_CHAPTER: Record<string, string> = {
+  DENTAL: 'mouth', ENT: 'ears', EAR: 'ears', HEARING: 'ears', THROAT: 'mouth', EYE: 'eyes',
+  SKIN: 'skin', HAIR: 'skin', HEART: 'heart', LUNGS: 'lungs', RESPIRATORY: 'lungs',
+  ANTHROPOMETRY: 'hormones', GROWTH: 'hormones', BEHAVIORAL: 'emotions', LEARNING: 'learning',
+  VITALS: 'heart', BLOOD: 'blood',
+};
+const FINDING_CHAPTER: ReadonlyArray<readonly [RegExp, string]> = [
+  [/haemoglobin|hemoglobin|anaemi|anemi|\bhb\b|pallor|iron/i, 'blood'],
+  [/caries|cavit|plaque|gum|tooth|teeth/i, 'mouth'],
+  [/underweight|overweight|obes|bmi|stunt|wast|thin/i, 'digestive'],
+  [/sleep|snor/i, 'sleep'],
+  [/screen/i, 'brain'],
+  [/anxiety|mood|stress|behavio/i, 'emotions'],
+  [/attention|adhd|learning|dyslex/i, 'learning'],
+  [/speech|language/i, 'language'],
+  [/wax|ear|hearing/i, 'ears'],
+  [/vision|myop|squint|eye/i, 'eyes'],
+];
+export function chapterIdFor(organ: string, findingText: string): string | null {
+  for (const [re, topic] of FINDING_CHAPTER) if (findingText && re.test(findingText)) return topic;
+  return ORGAN_CHAPTER[organ.toUpperCase()] ?? null;
+}
+
 export function toBundle(
   child: ParentChildSummary,
   report: FamilyReportProjection | null,
   visa: GoldVisaStatusResponse | null,
+  atlasLibrary: AtlasLibraryResponse | null = null,
 ): Bundle {
   const firstName = child.fullName.split(/\s+/)[0] ?? child.fullName;
   const signed = (report?.lanes ?? []).filter((l): l is Extract<typeof l, { signed: true }> => l.signed);
@@ -75,6 +100,9 @@ export function toBundle(
     const text = ORGAN_TEXT[key];
     const found = findingsIn(g.organ);
     const attention = g.status === 'needs_attention';
+    const chapterId = chapterIdFor(key, found.map((f) => f.label).join(' '));
+    const guide = chapterId ? atlasLibrary?.guides?.[chapterId] ?? null : null;
+    const story = atlasLibrary?.atlas?.stories.find((s) => s.organ === key || s.organ === g.organ) ?? null;
     return {
       organSystem: key,
       title: text?.title ?? organLabel(g.organ),
@@ -84,6 +112,8 @@ export function toBundle(
       items: found.map((f) => ({ region: organLabel(f.organ), finding: f.label, severity: f.severity })),
       detail: attention ? { title: found[0]?.label ?? g.label, body: null } : null,
       todo: attention ? referral(g.lane) : null,
+      guide,
+      story,
     };
   });
   const nodes: Node[] = NODES.flatMap((n) => {
@@ -127,9 +157,13 @@ export function toBundle(
     actions: [],
     followUp: steps.length ? { needed: true, when: '', reason: steps.join(' ') } : null,
     clinic: null,
-    access: { full: !!gold, until: gold?.expiresAt ? Date.parse(gold.expiresAt) : null, days: 0 },
+    access: {
+      full: !!gold || (atlasLibrary?.access.full ?? false),
+      until: gold?.expiresAt ? Date.parse(gold.expiresAt) : (atlasLibrary?.access.until ?? null),
+      days: atlasLibrary?.access.days ?? 0,
+    },
     nutrition: [],
-    atlas: null,
+    atlas: atlasLibrary?.atlas ?? null,
     visa: primary
       ? {
           code: primary.cardNumber, type: VISA_TIER_LOOK[primary.tier].type, name: VISA_TIER_LOOK[primary.tier].name, tagline: '',

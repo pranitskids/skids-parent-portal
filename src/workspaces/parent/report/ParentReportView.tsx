@@ -2,7 +2,7 @@
    Renders the doctor-signed family report: summary/clean view with the SKIDS body figure, organ cards,
    and the detailed exam view with dental chart, audiogram and 4D summary. Data comes from the platform
    FamilyReportProjection via ./fromPlatform — only doctor-signed, released data is shown. */
-import React, { useState } from "react";
+import React, { useCallback, useState } from "react";
 
 /** "SKIDS J&K 080 6548 1542" -> "tel:+918065481542" (same rule as @skids/shared/helpline). */
 export const helplineTel = (helpline: string): string => `tel:+91${helpline.replace(/\D/g, "").replace(/^0/, "")}`;
@@ -12,6 +12,8 @@ import { DentalChart, type ToothMark } from "./DentalChart";
 import { Audiogram, type AudiogramData } from "./Audiogram";
 import { FourDSummary } from "./FourDSummary";
 import "./parent.css";
+import { AtlasReader } from "./AtlasReader";
+import type { AtlasItemDetailResponse } from "../../../api/types";
 
 type LegacyReport = never;
 const bhvIcon = (_type: string): string | null => null;
@@ -396,9 +398,30 @@ const TAB_MAP: Record<Tab, ReportDestination> = {
 };
 
 /** The Leap-style report experience, hosted inside the portal's reports sub-tab. */
-export function LeapReportView({ bundle, onNavigate }: { bundle: Bundle; onNavigate: (tab: ReportDestination) => void }) {
+export function LeapReportView({ bundle, onNavigate, loadAtlasItem }: {
+  bundle: Bundle;
+  onNavigate: (tab: ReportDestination) => void;
+  loadAtlasItem?: (id: string) => Promise<AtlasItemDetailResponse>;
+}) {
+  const [atlasId, setAtlasId] = useState<string | null>(null);
   const go = (t: Tab) => onNavigate(TAB_MAP[t]);
-  const openIt = (o: Open) => { if (o?.kind === 'nutrition') onNavigate('growth'); };
+  const openIt = (o: Open) => {
+    if (o?.kind === 'nutrition') onNavigate('growth');
+    else if (o?.kind === 'atlas' && loadAtlasItem) { setAtlasId(o.id); window.scrollTo(0, 0); }
+  };
+  const back = useCallback(() => setAtlasId(null), []);
+  const toMembership = useCallback(() => { setAtlasId(null); onNavigate('goldvisa'); }, [onNavigate]);
+  if (atlasId && loadAtlasItem) {
+    return (
+      <div className="leap-parent">
+        <div className="app">
+          <main style={{ paddingBottom: 24 }}>
+            <AtlasReader id={atlasId} age={bundle.child.age} back={back} loadItem={loadAtlasItem} onLibraryPreview={toMembership} />
+          </main>
+        </div>
+      </div>
+    );
+  }
   return (
     <div className="leap-parent">
       <div className="app">

@@ -654,3 +654,69 @@ export interface BlogArticle extends BlogCard {
   author: string | null;
   paragraphs: string[];
 }
+
+/** SKIDS Atlas parent library (stories, practices, chapters), picked for the child's released findings. */
+export interface AtlasPickItem {
+  readonly id: string;
+  readonly type: string;
+  readonly title: string;
+  readonly summary: string | null;
+  readonly url: string;
+  readonly imageUrl: string | null;
+  readonly imageAlt: string | null;
+  readonly readingMinutes: number | null;
+  readonly topics: string[];
+  readonly why: string;
+  readonly cardUrl?: string | null;
+  readonly pdfUrl?: string | null;
+  readonly organ?: string;
+  readonly score?: number;
+}
+
+export interface AtlasHabitItem {
+  readonly letter: string;
+  readonly name: string;
+  readonly forChild: boolean;
+  readonly pick: AtlasPickItem;
+}
+
+export interface AtlasPicksBundle {
+  readonly stories: AtlasPickItem[];
+  readonly practices: AtlasPickItem[];
+  readonly chapters: AtlasPickItem[];
+  readonly habits: AtlasHabitItem[];
+  readonly libraryVersion: string | null;
+}
+
+export interface AtlasChapterGuide {
+  readonly chapterId: string;
+  readonly chapterTitle: string;
+  readonly imageUrl: string | null;
+  readonly atAge: { label: string; title: string; body: string } | null;
+  readonly wonder: { n: string; u: string; f: string } | null;
+  readonly nurture: Array<{ title: string; body: string }>;
+  readonly watch: string[];
+  readonly ask: string[];
+  readonly flags: Array<{ title: string; body: string }>;
+  readonly keep: string[];
+}
+
+export interface AtlasLibraryResponse {
+  readonly items: ReadonlyArray<AtlasPickItem & { ageMin: number | null; ageMax: number | null }>;
+  readonly age: number | null;
+  readonly atlas: AtlasPicksBundle | null;
+  readonly guides: Record<string, AtlasChapterGuide>;
+  readonly access: { readonly full: boolean; readonly until: number | null; readonly days: number };
+}
+
+export interface AtlasItemDetailResponse extends AtlasPickItem {
+  readonly pdfUrl: string | null;
+  readonly reviewStatus: string | null;
+  readonly ageMin: number | null;
+  readonly ageMax: number | null;
+  readonly content: Record<string, unknown>;
+}
+
+export interface AtlasSearchResponse {
+  readonly results: AtlasPickItem[];
+}

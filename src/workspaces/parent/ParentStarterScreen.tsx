@@ -43,6 +43,7 @@ import { RecordsSection } from './RecordsSection';
 import { ReportExtras } from './ReportExtras';
 import { LeapReportView } from './report/ParentReportView';
 import { ParentReadsSection } from './report/ParentReadsSection';
+import type { AtlasLibraryResponse } from '../../api/types';
 import { activeVisaRecords, toBundle, VISA_TIER_LOOK } from './report/fromPlatform';
 import { YourDataSection } from './YourDataSection';
 
@@ -120,6 +121,20 @@ export function ParentStarterScreen() {
   const loadBlogArticle = useCallback(
     (id: string) => cache.getOrLoad(cache.key(null, 'blog', id), PARENT_CACHE_FRESHNESS.articleMs, () => api.parent().getBlogArticle(id)),
     [api, cache],
+  );
+
+  const [atlasLibrary, setAtlasLibrary] = useState<AtlasLibraryResponse | null>(null);
+  useEffect(() => {
+    setAtlasLibrary(null);
+    if (persona.kind !== 'parent' || !signedIn || !selectedChildId) return;
+    let active = true;
+    cache.getOrLoad(cache.key(selectedChildId, 'library'), PARENT_CACHE_FRESHNESS.libraryMs, () => api.parent().getAtlasLibrary(selectedChildId))
+      .then((lib) => { if (active) setAtlasLibrary(lib); }, () => { if (active) setAtlasLibrary(null); });
+    return () => { active = false; };
+  }, [api, cache, persona.kind, signedIn, selectedChildId]);
+  const loadAtlasItem = useCallback(
+    (id: string) => api.parent().getAtlasItem(selectedChildId, id),
+    [api, selectedChildId],
   );
 
   const loadParentHome = useCallback(async (fresh = true) => {
@@ -567,7 +582,8 @@ export function ParentStarterScreen() {
 
           {selectedReport && activeChild ? (
             <LeapReportView
-              bundle={toBundle(activeChild, selectedReport, visaStatus)}
+              bundle={toBundle(activeChild, selectedReport, visaStatus, atlasLibrary)}
+              loadAtlasItem={loadAtlasItem}
               onNavigate={(t) => setSubTab(t)}
             />
           ) : (

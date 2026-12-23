@@ -42,6 +42,7 @@ import { GrowthSection } from './GrowthSection';
 import { RecordsSection } from './RecordsSection';
 import { ReportExtras } from './ReportExtras';
 import { LeapReportView } from './report/ParentReportView';
+import { ParentReadsSection } from './report/ParentReadsSection';
 import { activeVisaRecords, toBundle, VISA_TIER_LOOK } from './report/fromPlatform';
 import { YourDataSection } from './YourDataSection';
 
@@ -111,6 +112,15 @@ export function ParentStarterScreen() {
   // One cache per signed-in parent. Switching child, record kind or clinic reuses it; explicit reloads (after a
   // payment, booking, upload or added child) start fresh.
   const cache = useMemo(() => new ParentSessionCache(persona.parentSub), [persona.parentSub]);
+
+  const loadBlogFeed = useCallback(
+    () => cache.getOrLoad(cache.key(selectedChildId, 'blog-feed'), PARENT_CACHE_FRESHNESS.feedMs, () => api.parent().getBlogFeed(selectedChildId)),
+    [api, cache, selectedChildId],
+  );
+  const loadBlogArticle = useCallback(
+    (id: string) => cache.getOrLoad(cache.key(null, 'blog', id), PARENT_CACHE_FRESHNESS.articleMs, () => api.parent().getBlogArticle(id)),
+    [api, cache],
+  );
 
   const loadParentHome = useCallback(async (fresh = true) => {
     setError(null);
@@ -570,6 +580,15 @@ export function ParentStarterScreen() {
           )}
 
           {selectedChildId ? <ReportExtras childId={selectedChildId} onError={setError} /> : null}
+
+          {selectedChildId && reports.length > 0 ? (
+            <ParentReadsSection
+              childId={selectedChildId}
+              childName={activeChild?.fullName.split(' ')[0] ?? 'your child'}
+              loadFeed={loadBlogFeed}
+              loadArticle={loadBlogArticle}
+            />
+          ) : null}
         </div>
       ) : null}
 

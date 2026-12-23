@@ -9,6 +9,8 @@
  *   `x-test-parent-otp-sub` header in dev:local (`import.meta.env.DEV` only).
  */
 import type {
+  BlogArticle,
+  BlogFeed,
   ApiErrorEnvelope,
   AuthScope,
   CreateGoldVisaOrderRequest,
@@ -176,6 +178,12 @@ export function createSkidsApiClient(options: SkidsApiClientOptions = {}) {
       return {
         listChildren(): Promise<{ children: readonly ParentChildSummary[] }> {
           return request('parent', 'GET', `${prefix}/children`);
+        },
+        getBlogFeed(childId: string): Promise<BlogFeed> {
+          return request('parent', 'GET', `${prefix}/children/${encodeURIComponent(childId)}/feed`);
+        },
+        getBlogArticle(id: string): Promise<BlogArticle> {
+          return request('parent', 'GET', `${prefix}/blogs/${encodeURIComponent(id)}`);
         },
         listAddChildSchools(): Promise<{ schools: readonly { id: string; name: string; city: string | null }[] }> {
           return request('parent', 'GET', `${prefix}/add-child/schools`);

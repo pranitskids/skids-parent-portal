@@ -632,3 +632,25 @@ export interface NudgesResponse {
   readonly nudges: readonly Nudge[];
 }
 
+/** A SKIDS education article card; `why` says which check it was picked for. */
+export interface BlogCard {
+  id: string;
+  title: string;
+  category: string | null;
+  createdAt: string | null;
+  thumb: string | null;
+  minutes: number;
+  why: string | null;
+  url: string;
+}
+
+export interface BlogFeed {
+  forChild: BlogCard[];
+  today: BlogCard | null;
+  latest: BlogCard[];
+}
+
+export interface BlogArticle extends BlogCard {
+  author: string | null;
+  paragraphs: string[];
+}

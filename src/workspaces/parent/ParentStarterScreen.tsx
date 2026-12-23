@@ -13,7 +13,9 @@
  * - Dr. SKIDS: `POST /children/:id/dr-skids/chat` (strictly plain-text escaped rendering + explicit "Save to record" confirmation)
  */
 import { INDIAN_STATE_CODES } from '../../lib/visa';
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { PARENT_CACHE_FRESHNESS, ParentSessionCache } from './parentSessionCache';
+import { ParentHomeSkeleton } from './ParentSkeletons';
 import { SkidsApiError } from '../../api/client';
 import type {
   CreateGoldVisaOrderResponse,
@@ -106,26 +108,38 @@ export function ParentStarterScreen() {
   const [error, setError] = useState<string | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
 
-  const loadParentHome = useCallback(async () => {
+  // One cache per signed-in parent. Switching child, record kind or clinic reuses it; explicit reloads (after a
+  // payment, booking, upload or added child) start fresh.
+  const cache = useMemo(() => new ParentSessionCache(persona.parentSub), [persona.parentSub]);
+
+  const loadParentHome = useCallback(async (fresh = true) => {
     setError(null);
+    if (fresh) cache.clear();
     try {
       const parent = api.parent();
-      const res = await parent.listChildren();
+      const F = PARENT_CACHE_FRESHNESS;
+      const res = await cache.getOrLoad(cache.key(null, 'children'), F.childrenMs, () => parent.listChildren());
       setChildren(res.children);
       setChildrenLoaded(true);
       const cid = selectedChildId || res.children[0]?.childId || '';
       if (cid) {
         setSelectedChildId(cid);
-        const [repRes, visaRes] = await Promise.all([parent.listReports(cid), parent.getGoldVisaStatus(cid)]);
+        const [repRes, visaRes, clinicRes, consultationRes] = await Promise.all([
+          cache.getOrLoad(cache.key(cid, 'reports'), F.feedMs, () => parent.listReports(cid)),
+          cache.getOrLoad(cache.key(cid, 'visa'), F.goldVisaMs, () => parent.getGoldVisaStatus(cid)),
+          cache.getOrLoad(cache.key(cid, 'clinics'), F.feedMs, () => parent.listConsultationClinics(cid)),
+          cache.getOrLoad(cache.key(cid, 'consultations'), F.feedMs, () => parent.listConsultations(cid)),
+        ]);
         setReports(repRes.reports);
         setVisaStatus(visaRes);
-        const [clinicRes, consultationRes] = await Promise.all([parent.listConsultationClinics(cid), parent.listConsultations(cid)]);
         setConsultationClinics(clinicRes.clinics);
         setConsultations(consultationRes.appointments);
         if (!consultClinicId && clinicRes.clinics[0]) setConsultClinicId(clinicRes.clinics[0].id);
 
-        if (repRes.reports[0]) {
-          const detail = await parent.getReport(cid, repRes.reports[0].reportId);
+        const latest = repRes.reports[0];
+        if (latest) {
+          const detail = await cache.getOrLoad(cache.key(cid, 'report', latest.reportId), F.articleMs,
+            () => parent.getReport(cid, latest.reportId));
           setSelectedReport(detail);
         } else {
           setSelectedReport(null);
@@ -157,11 +171,11 @@ export function ParentStarterScreen() {
         formatApiError(err, 'Failed to load Parent Home (switch to Parent persona in the top bar or sign in via OTP)'),
       );
     }
-  }, [api, selectedChildId, activeRecordKind, consultClinicId]);
+  }, [api, cache, selectedChildId, activeRecordKind, consultClinicId]);
 
   useEffect(() => {
     if (persona.kind === 'parent' && signedIn) {
-      void loadParentHome();
+      void loadParentHome(false);
     }
   }, [persona.kind, signedIn, loadParentHome]);
 
@@ -356,6 +370,8 @@ export function ParentStarterScreen() {
   };
 
   const activeChild = children.find((c) => c.childId === selectedChildId) ?? null;
+
+  if (persona.kind === 'parent' && signedIn && !childrenLoaded && !error) return <ParentHomeSkeleton />;
 
   // "Add your child": shown when no child is linked to this number yet, or when the parent asks to add another.
   if ((childrenLoaded && children.length === 0) || addingChild) {

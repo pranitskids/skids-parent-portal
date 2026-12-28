@@ -2,6 +2,7 @@
 // Only doctor-signed, released data goes in; anything the platform does not have yet stays empty, and Leap's app hides
 // the matching section. No clinical text is written here: finding labels are the doctor-accepted ones, referrals are
 // what the doctor recorded, and organ "about"/"method" text is Leap's approved general copy (./organText).
+import { referralClinicName } from '../../../api/types';
 import { doctorNextSteps, organLabel } from './helpers';
 import type { AtlasLibraryResponse, FamilyReportProjection, GoldVisaStatusResponse, ParentChildSummary, ParentVisaRecord, ParentVisaTier } from '../../../api/types';
 import type { Bundle } from './ParentReportView';
@@ -169,7 +170,7 @@ export function toBundle(
           code: primary.cardNumber, type: VISA_TIER_LOOK[primary.tier].type, name: VISA_TIER_LOOK[primary.tier].name, tagline: '',
           colour: VISA_TIER_LOOK[primary.tier].colour, status: 'active', valid: true,
           holder: child.fullName, school: report?.screening?.school ?? null, issuedAt: Date.parse(primary.issuedAt),
-          expiresAt: primary.expiresAt ? Date.parse(primary.expiresAt) : 0, partner: primary.referralClinic ?? 'SKIDS',
+          expiresAt: primary.expiresAt ? Date.parse(primary.expiresAt) : 0, partner: referralClinicName(primary.referralClinic) ?? 'SKIDS',
           helpline: report?.helpline ?? '', note: '', offers: [], invitations: 0,
           regLabel: child.skidsRegNo,
           tiers: cards.map((v) => ({

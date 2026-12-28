@@ -197,6 +197,12 @@ export function createSkidsApiClient(options: SkidsApiClientOptions = {}) {
         searchAtlasLibrary(childId: string, q: string): Promise<AtlasSearchResponse> {
           return request('parent', 'GET', `${prefix}/children/${encodeURIComponent(childId)}/search?q=${encodeURIComponent(q)}`);
         },
+        joinLink(code: string): Promise<import('./types').JoinLink> {
+          return request('parent', 'GET', `${prefix}/join/${encodeURIComponent(code)}`);
+        },
+        joinVisa(code: string, body: import('./types').JoinChild): Promise<{ childId: string }> {
+          return request('parent', 'POST', `${prefix}/join/${encodeURIComponent(code)}/children`, body);
+        },
         listAddChildSchools(): Promise<{ schools: readonly { id: string; name: string; city: string | null }[] }> {
           return request('parent', 'GET', `${prefix}/add-child/schools`);
         },

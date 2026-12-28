@@ -5,6 +5,8 @@
 import React, { useCallback, useState } from "react";
 
 /** "SKIDS J&K 080 6548 1542" -> "tel:+918065481542" (same rule as @skids/shared/helpline). */
+/** Same text as SCREENING_FINDINGS_NOTE in @skids/shared/glossary. */
+export const SCREENING_FINDINGS_NOTE = "Why a screening points out so much: a screening is designed to flag everything that might need a closer look, so that nothing is missed. Some findings, such as ear wax, large tonsils, tooth stains or early tooth decay, can change by the time your child sees a doctor: wax often clears, and tonsils settle after a cold. The doctor may confirm, change or clear a finding, and that is expected. This is how child screening works the world over: check widely first, then let a doctor decide. It is better to look and find nothing than to miss something.";
 export const helplineTel = (helpline: string): string => `tel:+91${helpline.replace(/\D/g, "").replace(/^0/, "")}`;
 import type { FourDReport } from "./fourd";
 import { BodyFigure, Icon } from "./BodyFigure";
@@ -244,6 +246,7 @@ export function Report({ b, go, openIt, print = false }: { print?: boolean; b: B
       <span className="muted">Validated by <b style={{ color: "var(--ink)" }}>{(b.validatedBy ?? []).flatMap(l => l.doctors.map(docName)).join("; ") || b.team}</b> · {date(b.approvedAt)}</span>
       {(b.awaitingReview ?? []).length > 0 && <span className="muted">{(b.awaitingReview ?? []).map(l => l === "behavioural" ? "Behaviour & learning" : (l[0] ?? "").toUpperCase() + l.slice(1)).join(" and ")}: Awaiting review — added here once the doctor signs.</span>}
     </div>}
+    {b.approved && <p className="muted">{SCREENING_FINDINGS_NOTE}</p>}
     {b.helpline && <p className="muted" style={{ textAlign: "center" }}>Questions about this report? Call <a href={helplineTel(b.helpline)}>{b.helpline}</a></p>}
     {(!detailed || print) && (() => {
       const n = nextStep(b, go, openIt), attn = b.organs.filter((o) => o.detail);

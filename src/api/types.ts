@@ -194,7 +194,8 @@ export interface ParentVisaRecord {
   readonly status: string;
   readonly issuedAt: string;
   readonly expiresAt: string | null;
-  readonly referralClinic?: string | null;
+  readonly referralClinic?: { readonly id: string; readonly name: string } | string | null;
+  readonly helpline?: { readonly label: string; readonly number: string; readonly href: string } | null;
   readonly hisPayorCode?: string | null;
 }
 
@@ -719,4 +720,17 @@ export interface AtlasItemDetailResponse extends AtlasPickItem {
 
 export interface AtlasSearchResponse {
   readonly results: AtlasPickItem[];
+}
+
+/** Blue Visa join link (/visa/<school-slug>?c=<code>) as the parent sees it. */
+export type JoinLink = { active: false } | { active: true; school: string; clinic: string };
+export interface JoinChild {
+  firstName: string; lastName: string; dob: string; gender: 'F' | 'M' | 'O';
+  reason: 'sibling' | 'staff_child' | 'not_screened'; classGrade?: string; consent: boolean;
+}
+
+/** Referral clinic name from either Visa record shape. */
+export function referralClinicName(clinic: ParentVisaRecord['referralClinic']): string | null {
+  if (!clinic) return null;
+  return typeof clinic === 'string' ? clinic : clinic.name;
 }

@@ -6,14 +6,14 @@ import { SKIDS_FIGURE } from "./skidsFigure";
 type Glyph = keyof typeof SKIDS_FIGURE.glyphs;
 // Marker centres from the SKIDS app (top/right offsets of a 14px marker on the figure), by report node id.
 const AT = (w: number, top: number, right: number): [number, number] => [w - right - 7, top + 7];
-const MARKERS = (w: number): Record<string, Array<{ at: [number, number]; glyph: Glyph | null; icon?: string }>> => ({
+const MARKERS = (w: number): Record<string, Array<{ at: [number, number]; glyph: Glyph | null; icon?: string; flip?: boolean }>> => ({
   eyes: [{ at: AT(w, 24, 43), glyph: "eye" }, { at: AT(w, 24, 60), glyph: "eye" }],
-  ears: [{ at: AT(w, 32, 76), glyph: "ear" }, { at: AT(w, 32, 28), glyph: "ear" }],
+  ears: [{ at: AT(w, 32, 76), glyph: "ear" }, { at: AT(w, 32, 28), glyph: "ear", flip: true }],
   dental: [{ at: AT(w, 42, 52), glyph: "dental" }],
   throat: [{ at: AT(w, 60, 52), glyph: "throat" }],
   lungs: [{ at: AT(w, 92, 52), glyph: "lungs" }],
   heart: [{ at: AT(w, 102, 34), glyph: "heart" }],
-  skin: [{ at: AT(w, 160, 98), glyph: "skin" }, { at: AT(w, -5, 48), glyph: "hair" }],
+  skin: [{ at: AT(w, 160, 98), glyph: "skin" }],
   blood: [{ at: AT(w, 160, 6), glyph: null, icon: "drop" }],  // SkidLeap's haemoglobin check, on the other hand
   growth: [],
 });
@@ -23,17 +23,24 @@ export function BodyFigure({ nodes, onPick, width = 150, sex }: { nodes: FigureN
   const fig = sex === "F" ? SKIDS_FIGURE.girl : SKIDS_FIGURE.boy;
   const [, , w = 118, h = 377] = fig.viewBox.split(" ").map(Number);
   const marks = MARKERS(w);
+  // One marker set per node; when a node repeats, the most serious status wins.
+  const priority: Record<string, number> = { healthy: 0, not_checked: 1, attention: 2 };
+  const uniqueNodes = new Map<string, FigureNode>();
+  for (const node of nodes) {
+    const previous = uniqueNodes.get(node.id);
+    if (!previous || (priority[node.status] ?? 2) > (priority[previous.status] ?? 2)) uniqueNodes.set(node.id, node);
+  }
   return (
     <svg viewBox={`-8 -10 ${w + 16} ${h + 18}`} width={width} role="img" aria-label="The child's figure with the screening results" style={{ overflow: "visible", display: "block" }}>
       {fig.paths.map((p, i) => <path key={i} d={p.d} fill={p.fill ?? "none"} stroke={p.stroke ?? "none"} strokeWidth={p.sw ?? (p.stroke ? 2 : undefined)} fillRule={(p.rule as "evenodd" | undefined) ?? undefined} />)}
-      {nodes.flatMap((n) => (marks[n.id] ?? []).map((m, i) => {
+      {[...uniqueNodes.values()].flatMap((n) => (marks[n.id] ?? []).map((m, i) => {
         const ok = n.status === "healthy";
         const [x, y] = m.at;
         return (
           <g key={n.id + i} transform={`translate(${x - 7} ${y - 7})`} style={{ cursor: onPick ? "pointer" : "default" }} onClick={() => onPick?.(n.id)}>
             <title>{`${n.id}: ${ok ? "healthy" : "needs attention"}`}</title>
             <circle cx="7" cy="7" r="7" fill={ok ? "#CAEFCF" : "#F0C5C5"} />
-            {m.glyph ? SKIDS_FIGURE.glyphs[m.glyph].map((g, j) => <path key={j} d={g.d} fill={g.fill ?? "#111"} fillRule={(g.rule as "evenodd" | undefined) ?? undefined} />)
+            {m.glyph ? SKIDS_FIGURE.glyphs[m.glyph].filter((_, j) => m.glyph !== "skin" || j === 1).map((g, j) => <path key={j} d={g.d} fill={g.fill ?? "#111"} fillRule={(g.rule as "evenodd" | undefined) ?? undefined} transform={m.flip ? "translate(13 0) scale(-1 1)" : undefined} />)
               : <g transform="translate(2.4 2.4)"><Icon name={m.icon ?? "check"} size={9.2} color="#111" width={2.2} /></g>}
           </g>
         );

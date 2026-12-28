@@ -4,6 +4,7 @@ import { LoginScreen } from './auth/LoginScreen';
 import { QrSignInScreen } from './auth/QrSignInScreen';
 import { ParentStarterScreen } from './workspaces/parent/ParentStarterScreen';
 import { FamilyShareScreen } from './workspaces/parent/FamilyShareScreen';
+import { VisaJoin } from './workspaces/parent/VisaJoin';
 import { parsePathname, type RouteView } from './app/routing';
 import { isLocalDevMode } from './config/runtime';
 
@@ -11,18 +12,18 @@ function AppShell() {
   const { signedIn, signOut } = useSkidsAuth();
   const localDevMode = isLocalDevMode();
   const [route, setRoute] = useState<RouteView>(() =>
-    parsePathname(typeof window !== 'undefined' ? window.location.pathname : '/'),
+    parsePathname(typeof window !== 'undefined' ? window.location.pathname : '/', typeof window !== 'undefined' ? window.location.search : ''),
   );
 
   useEffect(() => {
-    const onPopState = () => setRoute(parsePathname(window.location.pathname));
+    const onPopState = () => setRoute(parsePathname(window.location.pathname, window.location.search));
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
   const navigate = (path: string) => {
     window.history.pushState(null, '', path);
-    setRoute(parsePathname(path));
+    setRoute(parsePathname(window.location.pathname, window.location.search));
   };
 
   if (route.kind === 'qr') {
@@ -56,6 +57,7 @@ function AppShell() {
       </header>
       <main className="app-main">
         {route.kind === 'parent' ? <ParentStarterScreen /> : null}
+        {route.kind === 'join' ? <VisaJoin code={route.code} done={() => navigate('/parent')} /> : null}
         {route.kind === 'share' ? <FamilyShareScreen token={route.token} /> : null}
         {route.kind === 'login' ? (
           <LoginScreen next={new URLSearchParams(window.location.search).get('next') ?? '/'} onSignedIn={(path) => navigate(path)} />

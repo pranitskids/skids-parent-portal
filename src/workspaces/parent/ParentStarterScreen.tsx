@@ -12,6 +12,7 @@
  *   `GET/POST /children/:id/wellness-visits`, `GET/POST /children/:id/diet`, `GET/POST /children/:id/habits`
  * - Dr. SKIDS: `POST /children/:id/dr-skids/chat` (strictly plain-text escaped rendering + explicit "Save to record" confirmation)
  */
+import { referralClinicName } from '../../api/types';
 import { INDIAN_STATE_CODES } from '../../lib/visa';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { PARENT_CACHE_FRESHNESS, ParentSessionCache } from './parentSessionCache';
@@ -927,7 +928,8 @@ export function ParentStarterScreen() {
             <div key={v.cardNumber} className="info-banner" style={{ borderLeft: `4px solid ${VISA_TIER_LOOK[v.tier].colour}` }}>
               <strong>{VISA_TIER_LOOK[v.tier].name} active:</strong> Card <code>{v.cardNumber}</code>
               {v.expiresAt ? <> · Valid until {new Date(v.expiresAt).toLocaleDateString()}</> : null}
-              {v.referralClinic ? <> · Referral clinic: {v.referralClinic}</> : null}
+              {referralClinicName(v.referralClinic) ? <> · Referral hospital: {referralClinicName(v.referralClinic)}</> : null}
+              {v.helpline ? <> · {v.helpline.label}: <a href={v.helpline.href}>{v.helpline.number}</a></> : null}
             </div>
           ))}
           {visaStatus?.goldVisaActive && visaStatus.card ? (

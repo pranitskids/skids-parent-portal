@@ -1271,3 +1271,9 @@ code {
 @keyframes skeleton-shimmer{from{background-position:200% 0}to{background-position:-200% 0}}
 @media (prefers-reduced-motion:reduce){.skeleton-line{animation:none}}
 @media (max-width:360px){.skeleton-grid{grid-template-columns:1fr}}
+
+.join-form header h2,.join-form header h3{margin:4px 0}
+.join-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.join-fields label{display:grid;gap:4px}
+.join-consent{display:flex;gap:8px;align-items:flex-start}
+.join-actions{display:flex;flex-wrap:wrap;gap:8px}

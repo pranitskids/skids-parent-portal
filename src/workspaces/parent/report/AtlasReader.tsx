@@ -20,7 +20,7 @@ export function AtlasReader({ id, age, back, loadItem, onLibraryPreview }: { id:
     req.then((d) => { if (active) setIt(d); }).catch((e: unknown) => {
       if (!active) return;
       if (isLibraryPreviewError(e)) { onLibraryPreview(); return; }
-      setErr(e instanceof Error ? e.message : "We could not open this Atlas item.");
+      setErr("We could not open this Atlas item. Please go back and try again.");
     });
     return () => { active = false; };
   }, [id, loadItem, onLibraryPreview]);
